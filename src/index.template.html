@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Rook Sacrifice: Midnight Stream</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#eee;font-family:Georgia,serif;touch-action:none}
+canvas{display:block}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;background:rgba(0,0,0,.88);text-align:center;padding:16px;overflow:auto;z-index:10;touch-action:pan-y}
+.screen.on{display:flex}
+h1{color:#c1121f;font-size:clamp(28px,8vw,60px);letter-spacing:3px;text-shadow:0 0 18px #900}
+h2{color:#c1121f;font-size:30px}
+p{max-width:520px;line-height:1.5;color:#bbb}
+button{font:18px Georgia,serif;color:#eee;background:#1a0a0a;border:1px solid #7a1018;border-radius:6px;padding:11px 28px;min-width:220px;cursor:pointer}
+button:hover{background:#4a0d12}
+label{display:flex;justify-content:space-between;gap:16px;width:min(360px,90vw);align-items:center}
+select,input{width:170px}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:2;font-size:16px;text-shadow:0 0 4px #000}
+#info{position:absolute;top:10px;left:12px;line-height:1.7}
+.bar{width:130px;height:7px;border:1px solid #666}.bar i{display:block;height:100%;width:100%;background:#ddd}
+#msg{position:absolute;top:22%;width:100%;text-align:center;font-size:20px;padding:0 20px}
+#prompt{position:absolute;top:60%;width:100%;text-align:center}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;background:#fff8;border-radius:50%}
+#fear{position:absolute;inset:0;box-shadow:inset 0 0 160px 60px #800;opacity:0}
+#locker{position:absolute;inset:0;display:none;background:repeating-linear-gradient(#000 0 9vh,transparent 9vh 11vh)}
+#touch{display:none}
+.t{position:fixed;z-index:3;border-radius:50%;width:64px;height:64px;min-width:0;padding:0;font-size:13px;background:#0008;touch-action:none}
+#stick{position:fixed;z-index:3;left:24px;bottom:30px;width:120px;height:120px;border:2px solid #fff5;border-radius:50%;touch-action:none}
+#knob{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:#fff5}
+/* horror skin */
+body{font-family:'Courier New',monospace}
+.screen{background:radial-gradient(ellipse at center,rgba(40,0,4,.75),rgba(0,0,0,.97) 75%)}
+.screen h1,.screen h2{font-family:Impact,'Arial Black',sans-serif;text-transform:uppercase;animation:glitch 3.5s infinite}
+h1{font-size:clamp(34px,10vw,78px)}
+@keyframes glitch{0%,91%,100%{transform:none;opacity:1;text-shadow:0 0 22px #900}92%{transform:translate(-4px,1px);text-shadow:4px 0 #0cc,-4px 0 #f00}94%{transform:translate(3px,-1px);opacity:.4}96%{transform:none;opacity:1}}
+button{font-family:inherit;font-weight:bold;letter-spacing:3px;text-transform:uppercase;background:linear-gradient(90deg,transparent,#3a060a,transparent);border:0;border-top:1px solid #7a1018;border-bottom:1px solid #7a1018;border-radius:0;transition:letter-spacing .2s}
+button:hover{letter-spacing:6px;background:linear-gradient(90deg,transparent,#8a0f18,transparent)}
+.t{border:1px solid #a3121d;border-radius:50%;background:radial-gradient(#2a0508cc,#000c);letter-spacing:0}
+.t:hover{letter-spacing:0}
+#grain{position:fixed;inset:-50px;pointer-events:none;z-index:20;opacity:.09;background:repeating-radial-gradient(circle at 17% 32%,#fff 0 1px,#000 1px 3px);animation:grain .4s steps(4) infinite}
+@keyframes grain{25%{transform:translate(17px,-23px)}50%{transform:translate(-29px,11px)}75%{transform:translate(13px,31px)}}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 22vmin 8vmin #000}
+#info{background:linear-gradient(90deg,#000c,transparent);border-left:3px solid #a3121d;padding:6px 30px 8px 10px;letter-spacing:1px;text-transform:uppercase;font-size:13px}
+.bar{width:150px;height:9px;border-color:#633;background:#100}
+.bar i{background:repeating-linear-gradient(90deg,#d8d0c0 0 12px,#000 12px 15px)}
+.bar.low{animation:blink .5s infinite}.bar.low i{background:#e11}
+@keyframes blink{50%{opacity:.3}}
+#msg{letter-spacing:2px;color:#f2d8d8;text-shadow:0 0 10px #c00,0 0 3px #000}
+#hud.chase #msg{animation:blink .3s infinite}
+#menu{justify-content:safe center;gap:6px}#menu button{padding:7px 28px}
+@media(max-width:950px){#msg{top:14px;padding:0 80px 0 205px;font-size:15px;letter-spacing:1px}}
+@media(orientation:portrait){#msg{top:145px;padding:0 16px}}
+#puzzle{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000b}
+#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,minmax(0,1fr));--s:min(92vw,66vh);width:var(--s);height:var(--s);border:3px solid #a3121d}
+.sq{display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)/10);cursor:pointer;line-height:1}
+.sq.l{background:#b9a282}.sq.d{background:#6d4a34}.sq.wh{color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}.sq.bk{color:#000}.sq.on{box-shadow:inset 0 0 0 4px #e11}
+#puzzle button{padding:6px 20px}
+</style>
+</head>
+<body>
+<div id="vig"></div><div id="grain"></div>
+<div id="hud">
+ <div id="fear"></div><div id="locker"></div><div id="dot"></div>
+ <div id="info"><div id="goal"></div><div id="rooks"></div>Battery<div class="bar"><i id="bat"></i></div>Stamina<div class="bar"><i id="sta"></i></div></div>
+ <div id="msg"></div><div id="prompt"></div>
+</div>
+<div id="touch">
+ <div id="stick"><div id="knob"></div></div>
+ <button class="t" id="bUse" style="right:24px;bottom:110px">USE</button>
+ <button class="t" id="bRook" style="right:100px;bottom:55px">ROOK</button>
+ <button class="t" id="bRun" style="right:24px;bottom:32px">RUN</button>
+ <button class="t" id="bLight" style="right:100px;bottom:135px">LIGHT</button>
+ <button class="t" id="bBreath" style="right:176px;bottom:32px;display:none">BREATH</button>
+ <button class="t" id="bPiece" style="right:176px;bottom:135px">SWAP</button>
+ <button class="t" id="bPause" style="right:12px;top:12px;width:48px;height:48px">II</button>
+</div>
+
+<div id="puzzle"><h3 id="ptitle"></h3><div id="board"></div><button id="pclose">Back away</button></div>
+<div class="screen on" id="menu">
+ <h1>ROOK SACRIFICE</h1><p>Midnight Stream</p>
+ <button id="continue">Continue</button>
+ <button data-go="story">New Game</button>
+ <button id="daily">Daily Maze</button>
+ <button id="tutorial">Tutorial</button>
+ <button data-go="how">How to Play</button>
+ <button data-go="settings">Settings</button>
+ <p id="best"></p>
+</div>
+<div class="screen" id="story">
+ <h2>3:00 AM</h2>
+ <p>A chess streamer played one last game against an opponent with no name. He lost. The stream never ended.</p>
+ <p>Now <b>The Caster</b> walks the studio halls with a cracked skull and a crooked rook crown. Go down <b>three floors</b>. On each, find the <b>cursed score sheets</b>, then solve the chess lock on the exit.</p>
+ <p>He cannot resist a free rook. <b>Sacrifice one</b> and he stops to study it.</p>
+ <button id="start">Enter the Studio</button><button data-go="menu">Back</button>
+</div>
+<div class="screen" id="how">
+ <h2>How to Play</h2>
+ <p><b>PC:</b> WASD move, mouse look, Shift run, E use/hide, R or click to sacrifice, 1-4 or Q to choose a piece, F flashlight, P or Esc pause.</p>
+ <p><b>Mobile:</b> left stick moves, drag the right side to look, use the round buttons. RUN toggles.</p>
+ <p>If he has seen you, a rook or a locker will not save you. Inside a locker, hold SPACE or BREATH while he is near. Running is loud and tires you fast. Hide in lockers when he hasn't seen you go in. The flashlight helps him spot you and dies quickly: pick up batteries. Sheets lie on the floor, so look down. Rook lures him. Knight flies over walls to make noise. Bishop lights an area. Queen stuns him, even mid-chase. Some sheets are fakes stamped with a red ?? and they scream. Each floor hides a story tape (the game waits while you read). The exit puzzle does not pause the game. On mobile, SWAP changes piece.</p>
+ <button class="back">Back</button>
+</div>
+<div class="screen" id="settings">
+ <h2>Settings</h2>
+ <label>Difficulty<select id="diff"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Nightmare</option></select></label>
+ <label>Volume<input id="vol" type="range" min="0" max="1" step="0.05"></label>
+ <label>Look speed<input id="sens" type="range" min="0.3" max="2.5" step="0.1"></label>
+ <label>Brightness<input id="bright" type="range" min="0.5" max="2.5" step="0.1"></label>
+ <label>Graphics<select id="quality"><option value="0.6">Low</option><option value="1">Medium</option><option value="2">High</option></select></label>
+ <button class="back">Back</button>
+</div>
+<div class="screen" id="pause">
+ <h2>Paused</h2>
+ <button id="resume">Resume</button>
+ <button id="skip">Skip Tutorial</button>
+ <button data-go="how">How to Play</button>
+ <button data-go="settings">Settings</button>
+ <button id="restart">Restart</button>
+ <button class="quit">Main Menu</button>
+</div>
+<div class="screen" id="tape">
+ <h2 id="ttitle"></h2><p id="ttext"></p><button id="tclose">Stop the tape</button>
+</div>
+<div class="screen" id="end">
+ <h2 id="endTitle"></h2><p id="endText"></p>
+ <button id="again">Play Again</button><button class="quit">Main Menu</button>
+</div>
+<script>/*THREE*/</script>
+<script>/*GAME*/</script>
+</body>
+</html>
